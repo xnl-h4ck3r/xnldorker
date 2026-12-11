@@ -1,5 +1,11 @@
 ## Changelog
 
+- v4.6
+
+  - Changed
+    - BUG FIX: DuckDuckGo now also checks for the reCAPTCHA / bot detection page after clicking the `More Results` button while paginating, not just on the initial page load. Previously, if the CAPTCHA appeared mid-pagination, the tool would continue without prompting the user to solve it.
+    - Removed one of the `DEFAULT_USER_AGENT` constants. For some reason there were 2.
+
 - v4.5
 
   - Changed

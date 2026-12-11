@@ -49,7 +49,6 @@ SOURCES = [
     "googlecs",
 ]
 
-DEFAULT_USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 DEFAULT_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36"
 
 # Uer Agents
@@ -802,6 +801,47 @@ async def getDuckDuckGo(context, dork, semaphore):
         while await page.query_selector("#more-results"):
             if stopProgram:
                 break
+
+            # If captcha is shown then allow time to submit it (can also appear after clicking "More Results")
+            captcha = await page.query_selector(
+                "#anomaly-modal__modal.anomaly-modal__modal"
+            )
+            # Also check for bot detection text
+            if not captcha:
+                page_content = await page.content()
+                if (
+                    "unfortunately, bots use duckduckgo" in page_content.lower()
+                    or "error getting results" in page_content.lower()
+                ):
+                    captcha = True
+            if captcha:
+                if args.show_browser:
+                    try:
+                        await page.evaluate("window.scrollTo(0, 0)")
+                    except Exception:
+                        pass
+                    writerr(
+                        colored(
+                            f'[ DuckDuckGo ] reCAPTCHA needs responding to. Process will resume in {args.antibot_timeout} seconds, or when you type "duckduckgo" and press ENTER...',
+                            "yellow",
+                        )
+                    )
+                    await wait_for_word_or_sleep("duckduckgo", args.antibot_timeout)
+                    try:
+                        await page.evaluate(
+                            "window.scrollTo(0, document.body.scrollHeight)"
+                        )
+                    except Exception:
+                        pass
+                    writerr(colored("[ DuckDuckGo ] Resuming...", "green"))
+                else:
+                    writerr(
+                        colored(
+                            "[ DuckDuckGo ] reCAPTCHA needed responding to. Consider using option -sb / --show-browser",
+                            "red",
+                        )
+                    )
+                    return set(endpoints)
 
             # Check if there are no results
             page_content = await page.content()
